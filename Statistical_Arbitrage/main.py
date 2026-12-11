@@ -178,7 +178,182 @@ class FinalProjectRunner:
             "cumulative_returns": cumulative_returns
         }
 
+    def run_task2(self):
+        print("================================")
+        print("TASK 2: EIGENPORTFOLIO WEIGHTS")
+        print("================================")
+
+        timestamps = [
+            "2021-09-26T12:00:00+00:00",
+            "2022-04-15T20:00:00+00:00"
+        ]
+
+        for timestamp in timestamps:
+            result = self.pca_model.fit(timestamp)
+
+            weights = result["weights"]
+
+            weight_1 = (
+                weights["eigenportfolio_1"]
+                .sort_values(ascending=False)
+            )
+
+            weight_2 = (
+                weights["eigenportfolio_2"]
+                .sort_values(ascending=False)
+            )
+
+            print(
+                f"\nTimestamp: {timestamp}"
+            )
+            print(
+                "Tokens in PCA:",
+                len(weights)
+            )
+
+            print(
+                "\nEigenportfolio 1 range:",
+                weight_1.min(),
+                "to",
+                weight_1.max()
+            )
+
+            print(
+                "Eigenportfolio 2 range:",
+                weight_2.min(),
+                "to",
+                weight_2.max()
+            )
+
+            fig, axes = plt.subplots(
+                2,
+                1,
+                figsize=(14, 10)
+            )
+
+            # ------------------------------------------
+            # Eigenportfolio 1
+            # ------------------------------------------
+
+            axes[0].plot(
+                range(len(weight_1)),
+                weight_1.values,
+                marker="o",
+                markersize=4
+            )
+
+            axes[0].axhline(
+                0,
+                linewidth=1
+            )
+
+            axes[0].set_xticks(
+                range(len(weight_1))
+            )
+
+            axes[0].set_xticklabels(
+                weight_1.index,
+                rotation=90
+            )
+
+            axes[0].set_title(
+                "Eigenportfolio 1 Weights"
+            )
+
+            axes[0].set_ylabel(
+                "Portfolio Weight"
+            )
+
+            axes[0].grid(True)
+
+            # ------------------------------------------
+            # Eigenportfolio 2
+            # ------------------------------------------
+
+            axes[1].plot(
+                range(len(weight_2)),
+                weight_2.values,
+                marker="o",
+                markersize=4
+            )
+
+            axes[1].axhline(
+                0,
+                linewidth=1
+            )
+
+            axes[1].set_xticks(
+                range(len(weight_2))
+            )
+
+            axes[1].set_xticklabels(
+                weight_2.index,
+                rotation=90
+            )
+
+            axes[1].set_title(
+                "Eigenportfolio 2 Weights"
+            )
+
+            axes[1].set_xlabel(
+                "Tokens, sorted by portfolio weight"
+            )
+
+            axes[1].set_ylabel(
+                "Portfolio Weight"
+            )
+
+            axes[1].grid(True)
+
+            fig.suptitle(
+                f"Eigenportfolio Weights at {timestamp}",
+                fontsize=14
+            )
+
+            plt.tight_layout()
+
+            date_string = (
+                pd.Timestamp(timestamp)
+                .strftime("%Y-%m-%d_%H")
+            )
+
+            plot_file = (
+                self.plot_dir
+                / f"task2_weights_{date_string}.png"
+            )
+
+            plt.savefig(
+                plot_file,
+                dpi=200
+            )
+
+            plt.close()
+
+            print(
+                "Saved:",
+                plot_file
+            )
+
+        print("\nTask 2 complete.")
+
 
 if __name__ == "__main__":
+    import sys
+
     runner = FinalProjectRunner()
-    runner.run_task1()
+
+    if len(sys.argv) < 2:
+        print("Usage:")
+        print("  python3 main.py task1")
+        print("  python3 main.py task2")
+
+    elif sys.argv[1] == "task1":
+        runner.run_task1()
+
+    elif sys.argv[1] == "task2":
+        runner.run_task2()
+
+    else:
+        print(
+            f"Unknown task: {sys.argv[1]}"
+        )
