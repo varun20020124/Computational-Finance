@@ -5,6 +5,7 @@ import pandas as pd
 
 from data_loader import CryptoDataLoader
 from pca_model import PCAModel
+from residual_model import ResidualModel
 
 
 TEST_START = "2021-09-26T00:00:00+00:00"
@@ -31,6 +32,12 @@ class FinalProjectRunner:
             self.data_loader,
             window_size=240,
             minimum_valid_fraction=0.80
+        )
+
+        self.residual_model = ResidualModel(
+            self.data_loader,
+            self.pca_model,
+            window_size=240
         )
 
     def run_task1(self):
@@ -336,6 +343,100 @@ class FinalProjectRunner:
 
         print("\nTask 2 complete.")
 
+    def run_task3(self):
+        print("================================")
+        print("TASK 3: S-SCORE EVOLUTION")
+        print("================================")
+
+        start_time = (
+            "2021-09-26T00:00:00+00:00"
+        )
+
+        end_time = (
+            "2021-10-25T23:00:00+00:00"
+        )
+
+        s_scores = (
+            self.residual_model
+            .run_s_score_period(
+                start_time,
+                end_time,
+                ["BTC", "ETH"]
+            )
+        )
+
+        print("\nS-score rows:")
+        print(len(s_scores))
+
+        for token in ["BTC", "ETH"]:
+
+            series = s_scores[token]
+
+            print(
+                f"\n{token} valid observations:",
+                series.notna().sum()
+            )
+
+            print(
+                f"{token} missing observations:",
+                series.isna().sum()
+            )
+
+            print(
+                f"{token} s-score range:",
+                series.min(),
+                "to",
+                series.max()
+            )
+
+            plt.figure(
+                figsize=(12, 6)
+            )
+
+            plt.plot(
+                series.index,
+                series.values,
+                linewidth=1.2,
+                label=f"{token} s-score"
+            )
+
+            plt.axhline(
+                0,
+                linewidth=1
+            )
+
+            plt.title(
+                f"{token} S-Score Evolution"
+            )
+
+            plt.xlabel("Time")
+            plt.ylabel("S-Score")
+
+            plt.legend()
+            plt.grid(True)
+            plt.tight_layout()
+
+            plot_file = (
+                self.plot_dir
+                / f"task3_{token.lower()}_s_score.png"
+            )
+
+            plt.savefig(
+                plot_file,
+                dpi=200
+            )
+
+            plt.close()
+
+            print(
+                "Saved:",
+                plot_file
+            )
+
+        print("\nTask 3 complete.")
+
+        return s_scores
+
 
 if __name__ == "__main__":
     import sys
@@ -346,12 +447,16 @@ if __name__ == "__main__":
         print("Usage:")
         print("  python3 main.py task1")
         print("  python3 main.py task2")
+        print("  python3 main.py task3")
 
     elif sys.argv[1] == "task1":
         runner.run_task1()
 
     elif sys.argv[1] == "task2":
         runner.run_task2()
+
+    elif sys.argv[1] == "task3":
+        runner.run_task3()
 
     else:
         print(
