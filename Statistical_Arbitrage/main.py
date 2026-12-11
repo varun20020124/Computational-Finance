@@ -6,6 +6,8 @@ import pandas as pd
 from data_loader import CryptoDataLoader
 from pca_model import PCAModel
 from residual_model import ResidualModel
+from trading_strategy import StatArbStrategy
+from backtester import Backtester
 
 
 TEST_START = "2021-09-26T00:00:00+00:00"
@@ -38,6 +40,20 @@ class FinalProjectRunner:
             self.data_loader,
             self.pca_model,
             window_size=240
+        )
+
+        self.strategy = StatArbStrategy(
+            buy_open=1.25,
+            sell_open=1.25,
+            buy_close=0.75,
+            sell_close=0.50
+        )
+
+        self.backtester = Backtester(
+            self.data_loader,
+            self.pca_model,
+            self.residual_model,
+            self.strategy
         )
 
     def run_task1(self):
@@ -437,6 +453,227 @@ class FinalProjectRunner:
 
         return s_scores
 
+    def run_task4(self):
+        print("================================")
+        print("TASK 4: STATISTICAL ARBITRAGE")
+        print("================================")
+
+        result = self.backtester.run_period(
+            TEST_START,
+            TEST_END
+        )
+
+        signals = result["signals"]
+        positions = result["positions"]
+        strategy_returns = (
+            result["strategy_returns"]
+        )
+
+        # ------------------------------------------
+        # Task 4a: required trading signal CSV
+        # ------------------------------------------
+
+        signal_file = (
+            self.output_dir
+            / "trading_signal.csv"
+        )
+
+        signals.to_csv(
+            signal_file,
+            index_label="startTime"
+        )
+
+        print("\nTask 4a complete.")
+        print(
+            "Signal shape:",
+            signals.shape
+        )
+        print(
+            "Total transactions:",
+            (signals != 0).sum().sum()
+        )
+        print(
+            "Saved:",
+            signal_file
+        )
+
+        # ------------------------------------------
+        # Performance metrics
+        # ------------------------------------------
+
+        performance = (
+            self.backtester
+            .calculate_performance(
+                strategy_returns
+            )
+        )
+
+        cumulative_return = (
+            performance[
+                "cumulative_return"
+            ]
+        )
+
+        print("\nPERFORMANCE")
+        print(
+            "Mean hourly return:",
+            performance[
+                "mean_hourly_return"
+            ]
+        )
+
+        print(
+            "Hourly volatility:",
+            performance[
+                "hourly_volatility"
+            ]
+        )
+
+        print(
+            "Annualized return:",
+            performance[
+                "annualized_return"
+            ]
+        )
+
+        print(
+            "Annualized volatility:",
+            performance[
+                "annualized_volatility"
+            ]
+        )
+
+        print(
+            "Sharpe Ratio:",
+            performance[
+                "sharpe_ratio"
+            ]
+        )
+
+        print(
+            "Maximum Drawdown:",
+            performance[
+                "maximum_drawdown"
+            ]
+        )
+
+        print(
+            "Final cumulative return:",
+            cumulative_return.iloc[-1]
+        )
+
+        print(
+            "Minimum hourly return:",
+            strategy_returns.min()
+        )
+
+        print(
+            "Maximum hourly return:",
+            strategy_returns.max()
+        )
+
+        # ------------------------------------------
+        # Task 4b: cumulative-return figure
+        # ------------------------------------------
+
+        plt.figure(
+            figsize=(12, 6)
+        )
+
+        plt.plot(
+            cumulative_return.index,
+            cumulative_return.values,
+            linewidth=1.2
+        )
+
+        plt.axhline(
+            0,
+            linewidth=1
+        )
+
+        plt.title(
+            "Statistical Arbitrage Strategy "
+            "Cumulative Return"
+        )
+
+        plt.xlabel("Time")
+        plt.ylabel("Cumulative Return")
+
+        plt.grid(True)
+        plt.tight_layout()
+
+        cumulative_file = (
+            self.plot_dir
+            / "cumulative_return.png"
+        )
+
+        plt.savefig(
+            cumulative_file,
+            dpi=200
+        )
+
+        plt.close()
+
+        # ------------------------------------------
+        # Task 4b: hourly-return histogram
+        # ------------------------------------------
+
+        plt.figure(
+            figsize=(10, 6)
+        )
+
+        plt.hist(
+            strategy_returns.dropna(),
+            bins=50,
+            edgecolor="black"
+        )
+
+        plt.axvline(
+            0,
+            linewidth=1
+        )
+
+        plt.title(
+            "Distribution of Hourly Strategy Returns"
+        )
+
+        plt.xlabel("Hourly Return")
+        plt.ylabel("Frequency")
+
+        plt.grid(True)
+        plt.tight_layout()
+
+        histogram_file = (
+            self.plot_dir
+            / "hist_return.png"
+        )
+
+        plt.savefig(
+            histogram_file,
+            dpi=200
+        )
+
+        plt.close()
+
+        print("\nTask 4b complete.")
+        print(
+            "Saved:",
+            cumulative_file
+        )
+        print(
+            "Saved:",
+            histogram_file
+        )
+
+        print("\nTask 4 complete.")
+
+        return {
+            "signals": signals,
+            "positions": positions,
+            "strategy_returns": strategy_returns,
+            "performance": performance
+        }
+
 
 if __name__ == "__main__":
     import sys
@@ -448,6 +685,7 @@ if __name__ == "__main__":
         print("  python3 main.py task1")
         print("  python3 main.py task2")
         print("  python3 main.py task3")
+        print("  python3 main.py task4")
 
     elif sys.argv[1] == "task1":
         runner.run_task1()
@@ -457,6 +695,9 @@ if __name__ == "__main__":
 
     elif sys.argv[1] == "task3":
         runner.run_task3()
+
+    elif sys.argv[1] == "task4":
+        runner.run_task4()
 
     else:
         print(
